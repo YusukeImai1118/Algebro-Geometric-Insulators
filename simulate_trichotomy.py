@@ -373,7 +373,6 @@ def run_bubbling_optimization(M=48, R_cuts=(1, 2, 3, 4)):
 # =============================================================================
 def run_c2_three_band_cloning(M=60, tau=1j):
     """
-    """
     Construct a 3-band (N = 3) C = +2 model with explicitly broken spatial inversion
     symmetry (asymmetric dispersion E(k) != E(-k)), both in exact ideal form and
     short-range tight-binding truncations R_cut = 1, 2, 3.
@@ -502,7 +501,7 @@ def run_c3_hesse_vortices(M=90, tau=1j):
     H_ideal = I3 - 2.0 * P_ideal
 
     out = {}
-    for label, R_cut in [("R2", 2), ("R3", 3), ("Exact", None)]:
+    for label, R_cut in [("R2", 2), ("R3", 3), ("R4", 4), ("Exact", None)]:
         H_cur = H_ideal if R_cut is None else truncate_hamiltonian_fourier(H_ideal, R_cut)
         geom = compute_band_geometry(H_cur, band_idx=0)
         u = geom["u"]  # shape (M, M, 3)
@@ -876,6 +875,138 @@ def run_oblique_modulus_verification(M=90, tau=0.28 + 0.92j):
     return res_ob
 
 
+# =============================================================================
+# 6. Experiment 5: d = r = 4 (N = 4) Elliptic Quartic in CP^3 -> 16 W_4 Vortices
+# =============================================================================
+def run_c4_quartic_vortices(M=96, tau=1j):
+    """
+    Verify the general complete-system d^2 torsion vortex law at d = r = 4 (N = 4):
+    an elliptic quartic normal curve E_tau -> CP^3 truncated to short-range hoppings
+    R_cut = 2 and R_cut = 3, hosting (n_+, n_-) = (16, 0) simple positive vortices
+    of the rank-4 chiral Wronskian W_4(k) = det(u, d_z u, d_z^2 u, d_z^3 u) near E_tau[4].
+    """
+    dk = 2.0 * np.pi / M
+    # Generic grid offset avoids placing a vertex directly on E_tau[4] zeros
+    k_1d = np.linspace(-np.pi, np.pi, M, endpoint=False) + 0.31 * dk
+    kx, ky = np.meshgrid(k_1d, k_1d, indexing="ij")
+
+    # Four linearly independent degree-4 theta sections with centered torsion coset p_0 = (1+tau)/8
+    # (S_0 = (1+tau)/2, placing all 16 zeros at {-3*pi/4, -pi/4, pi/4, 3*pi/4}^2 strictly inside [-pi, pi)^2)
+    sh4 = (1.0 + tau) / 8.0
+    base_z4 = [
+        [0.00 + 0.00j, 0.47 + 0.12j, -0.21 + 0.39j, -0.26 - 0.51j],
+        [0.25 + 0.25j, -0.33 + 0.18j, 0.14 - 0.44j, -0.06 + 0.01j],
+        [-0.41 - 0.11j, 0.19 - 0.29j, 0.35 + 0.37j, -0.13 + 0.03j],
+        [0.11 - 0.38j, -0.44 + 0.31j, -0.08 - 0.27j, 0.41 + 0.34j],
+    ]
+    zeros_c4 = [[w + sh4 for w in row] for row in base_z4]
+    P_id, _ = build_holomorphic_projector(kx, ky, tau, zeros_c4)
+
+    rng = np.random.default_rng(42)
+    A = rng.standard_normal((4, 4)) + 1j * rng.standard_normal((4, 4))
+    U_mix, _ = np.linalg.qr(A)
+    P_rot = np.einsum("ab,...bc,dc->...ad", U_mix, P_id, np.conj(U_mix))
+    I4 = np.broadcast_to(np.eye(4, dtype=np.complex128), P_rot.shape)
+    H_ideal = (I4 - P_rot) - 2.0 * P_rot
+
+    c0 = np.array([0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0])
+    c1 = np.array([-1 / 60, 3 / 20, -3 / 4, 0.0, 3 / 4, -3 / 20, 1 / 60]) / dk
+    c2 = np.array([1 / 90, -3 / 20, 3 / 2, -49 / 18, 3 / 2, -3 / 20, 1 / 90]) / (dk ** 2)
+    c3 = np.array([1 / 8, -1.0, 13 / 8, 0.0, -13 / 8, 1.0, -1 / 8]) / (dk ** 3)
+    weights = [c0, c1, c2, c3]
+
+    denom_tau = np.conj(tau) - tau
+    cx = 2.0 * np.pi * np.conj(tau) / denom_tau
+    cy = -2.0 * np.pi / denom_tau
+
+    out = {}
+    for label, R_cut in [("R2", 2), ("R3", 3), ("R4", 4), ("Exact", None)]:
+        H_cur = H_ideal if R_cut is None else truncate_hamiltonian_fourier(H_ideal, R_cut)
+        geom = compute_band_geometry(H_cur, band_idx=0)
+        u = geom["u"]  # (M, M, 4)
+
+        rho_bar = np.mean(geom["P"], axis=(0, 1))
+        rho_eigs = np.sort(np.real(np.linalg.eigvalsh(rho_bar)))[::-1]
+
+        def shifted_aligned(dx_s, dy_s):
+            u_s = np.roll(np.roll(u, -dx_s, axis=0), -dy_s, axis=1)
+            ov = np.sum(np.conj(u) * u_s, axis=-1, keepdims=True)
+            return u_s * np.conj(ov / (np.abs(ov) + 1e-15))
+
+        patch = np.zeros((7, 7, M, M, 4), dtype=np.complex128)
+        for ix, sx in enumerate(range(-3, 4)):
+            for iy, sy in enumerate(range(-3, 4)):
+                patch[ix, iy] = shifted_aligned(sx, sy)
+
+        def dxy(ox, oy):
+            return np.einsum("i,j,ijxyc->xyc", weights[ox], weights[oy], patch)
+
+        uz = cx * dxy(1, 0) + cy * dxy(0, 1)
+        uzz = (cx ** 2) * dxy(2, 0) + 2.0 * cx * cy * dxy(1, 1) + (cy ** 2) * dxy(0, 2)
+        uzzz = (
+            (cx ** 3) * dxy(3, 0)
+            + 3.0 * (cx ** 2) * cy * dxy(2, 1)
+            + 3.0 * cx * (cy ** 2) * dxy(1, 2)
+            + (cy ** 3) * dxy(0, 3)
+        )
+
+        W4 = np.linalg.det(np.stack([u, uz, uzz, uzzz], axis=-1))
+
+        def unit_phase(z_arr):
+            return z_arr / (np.abs(z_arr) + 1e-18)
+
+        ux_nb = np.roll(u, -1, axis=0)
+        uy_nb = np.roll(u, -1, axis=1)
+        uxy_nb = np.roll(ux_nb, -1, axis=1)
+        Ux = unit_phase(np.sum(np.conj(u) * ux_nb, axis=-1))
+        Uy = unit_phase(np.sum(np.conj(u) * uy_nb, axis=-1))
+        Ux_top = unit_phase(np.sum(np.conj(uy_nb) * uxy_nb, axis=-1))
+        Uy_right = unit_phase(np.sum(np.conj(ux_nb) * uxy_nb, axis=-1))
+
+        W00 = unit_phase(W4)
+        W10 = np.roll(W00, -1, axis=0)
+        W01 = np.roll(W00, -1, axis=1)
+        W11 = np.roll(W10, -1, axis=1)
+
+        dphi_b = np.angle(np.conj(W00) * W10 * (np.conj(Ux) ** 4))
+        dphi_r = np.angle(np.conj(W10) * W11 * (np.conj(Uy_right) ** 4))
+        dphi_t = np.angle(np.conj(W11) * W01 * (Ux_top ** 4))
+        dphi_l = np.angle(np.conj(W01) * W00 * (Uy ** 4))
+
+        F_berry = np.angle(Ux * Uy_right * np.conj(Ux_top) * np.conj(Uy))
+        vraw = (dphi_b + dphi_r + dphi_t + dphi_l + 4.0 * F_berry) / (2.0 * np.pi)
+        max_int_err = float(np.max(np.abs(vraw - np.round(vraw))))
+        vc = np.round(vraw).astype(int)
+
+        pos_v = np.argwhere(vc > 0)
+        vcoords = []
+        for (ix, iy) in pos_v:
+            kx_c = ((k_1d[ix] + 0.5 * dk + np.pi) % (2.0 * np.pi)) - np.pi
+            ky_c = ((k_1d[iy] + 0.5 * dk + np.pi) % (2.0 * np.pi)) - np.pi
+            vcoords.append((float(kx_c), float(ky_c), int(vc[ix, iy])))
+
+        out[label] = {
+            "chern": geom["chern"],
+            "K": geom["K"],
+            "trace_defect": geom["trace_defect"],
+            "tr_g_min": float(np.min(geom["tr_g"])),
+            "orbital_eigs": rho_eigs.tolist(),
+            "n_pos_vortices": int(np.sum(vc[vc > 0])),
+            "n_neg_vortices": int(np.sum(np.abs(vc[vc < 0]))),
+            "max_int_err": max_int_err,
+            "vortex_coords": vcoords,
+            "W_abs_grid": np.abs(W4),
+            "tr_g_grid": geom["tr_g"],
+        }
+        print(
+            f"[C4 Quartic {label}] C={geom['chern']} | K={geom['K']:.4f} | "
+            f"min_Tr(g)={out[label]['tr_g_min']:.4f} | "
+            f"Vortices (+)/(-): {out[label]['n_pos_vortices']}/{out[label]['n_neg_vortices']} "
+            f"(int_err={max_int_err:.2e})"
+        )
+    return out
+
+
 if __name__ == "__main__":
     print("=== Running Experiment 1: |C|=1 Bubbling vs |C|=2 Convergence ===")
     res1 = run_bubbling_optimization(M=64, R_cuts=(1, 2, 3, 4))
@@ -888,6 +1019,9 @@ if __name__ == "__main__":
 
     print("\n=== Running Experiment 4: Oblique Symmetry-Broken Modulus tau=0.28+0.92i ===")
     res4 = run_oblique_modulus_verification(M=90, tau=0.28 + 0.92j)
+
+    print("\n=== Running Experiment 5: d=r=4 (N=4) Elliptic Quartic 16 W_4 Vortices ===")
+    res5 = run_c4_quartic_vortices(M=96, tau=1j)
 
     # Save scalar summary JSON + compressed npz arrays for figure plotting
     summary = {
@@ -911,6 +1045,10 @@ if __name__ == "__main__":
             for lbl, d in res3.items()
         },
         "exp4_oblique_tau": {k: v for k, v in res4.items() if not k.endswith("_grid")},
+        "exp5_c4_quartic": {
+            lbl: {k: v for k, v in d.items() if not k.endswith("_grid")}
+            for lbl, d in res5.items()
+        },
     }
     with open(os.path.join(OUT_DIR, "simulation_summary.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
@@ -936,5 +1074,11 @@ if __name__ == "__main__":
         ob_r2_Wabs=res4["W_abs_grid"],
         ob_r2_tau_re=res4["tau_re_grid"],
         ob_r2_tau_im=res4["tau_im_grid"],
+        c4_r2_Wabs=res5["R2"]["W_abs_grid"],
+        c4_r2_trg=res5["R2"]["tr_g_grid"],
+        c4_r3_Wabs=res5["R3"]["W_abs_grid"],
+        c4_r3_trg=res5["R3"]["tr_g_grid"],
+        c4_r4_Wabs=res5["R4"]["W_abs_grid"],
+        c4_r4_trg=res5["R4"]["tr_g_grid"],
     )
     print("\nSaved simulation_summary.json and simulation_grids.npz successfully!")

@@ -88,9 +88,9 @@ def make_fig1():
         r"(c) $|C|=3$: 9 Plücker–Hesse Vortices",
     ]
     subtitles = [
-        r"$\dim H^0(E_\tau,\mathcal{L}_1)=1$ (No $E_\tau \to \mathbb{CP}^{N-1}$)",
+        r"$\dim H^0(E_\tau,\mathcal{L}_1)=1$ (No deg-$1$ map $E_\tau \to \mathbb{CP}^{N-1}$)",
         r"$\dim H^0(E_\tau,\mathcal{L}_2)=2$ ($2{:}1$ cover $E_\tau \to \mathbb{CP}^1$)",
-        r"$\dim H^0(E_\tau,\mathcal{L}_3)=3$ (Cubic $E_\tau \hookrightarrow \mathbb{CP}^2$)",
+        r"$C=+3, r=3$: $\dim H^0(\mathcal{L}_3)=3$ (Cubic $E_\tau \hookrightarrow \mathbb{CP}^2$)",
     ]
 
     gx = np.linspace(-0.88, 0.88, 100)
@@ -215,7 +215,8 @@ def make_fig2(summary, grids):
         ax.annotate(f"$K={kv:.3f}$", (r, pk), textcoords="offset points",
                     xytext=ofs, fontsize=6.7, color="#991b1b")
     for (r, pk, kv), ofs in zip(zip(rcuts, c2_peaks, c2_K), c2_offsets):
-        ax.annotate(f"$K={kv:.3f}$", (r, pk), textcoords="offset points",
+        lbl_k = rf"$K\simeq {kv:.3f}$" if r == 4 else rf"$K={kv:.3f}$"
+        ax.annotate(lbl_k, (r, pk), textcoords="offset points",
                     xytext=ofs, fontsize=6.7, color="#1e40af")
 
     ax.set_xticks(rcuts)
@@ -305,7 +306,7 @@ def make_fig2(summary, grids):
     ax.set_yticklabels(tick_lbls)
     ax.set_xlabel(r"$k_x$")
     ax.set_ylabel(r"$k_y$")
-    ax.set_title(r"(d) $|C|=2$: 4 Dark Momenta ($g=\Omega=0$)", fontweight="bold")
+    ax.set_title(r"(d) $|C|=2$: 4 Quasi-Dark Minima ($R_{\mathrm{cut}}=2$)", fontweight="bold")
 
     save_all_formats(fig, "fig2_bubbling_cloning")
 
@@ -444,6 +445,83 @@ def make_figS1(summary, grids):
     save_all_formats(fig, "figS1_oblique_moduli")
 
 
+# =============================================================================
+# Fig. S2 (Supplemental Material, 7.00 in): General Complete-System d^2 Torsion
+#   Vortex Law (d = r = 4 Short-Range Quartic Simulation + d = 2, 3, 4, 5 Grids)
+# =============================================================================
+def make_figS2(summary, grids):
+    fig = plt.figure(figsize=(7.00, 3.20))
+    gs_outer = fig.add_gridspec(1, 2, width_ratios=[1.12, 1.05], left=0.07, right=0.98, bottom=0.14, top=0.88, wspace=0.30)
+
+    # (a) Short-range N=4, C=+4 tight-binding elliptic quartic (R_cut = 2): 16 W_4 vortices
+    ax = fig.add_subplot(gs_outer[0, 0])
+    k_ext = [-np.pi, np.pi, -np.pi, np.pi]
+    ticks = [-np.pi, -0.5 * np.pi, 0.0, 0.5 * np.pi, np.pi]
+    tick_lbls = [r"$-\pi$", r"$-\frac{\pi}{2}$", r"$0$", r"$\frac{\pi}{2}$", r"$\pi$"]
+
+    c4_r2 = summary["exp5_c4_quartic"]["R2"]
+    W4_abs = grids["c4_r2_Wabs"].T
+    W4_plot = np.log10(W4_abs / np.max(W4_abs) + 1e-4)
+    im = ax.imshow(W4_plot, origin="lower", extent=k_ext, cmap="magma", aspect="equal", vmin=-3.5, vmax=0.0)
+    cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+    cb.set_label(r"$\log_{10}(|W_4(\mathbf{k})| / W_{4,\max})$")
+
+    for t_val in [-0.75 * np.pi, -0.25 * np.pi, 0.25 * np.pi, 0.75 * np.pi]:
+        ax.axvline(t_val, ls=":", lw=0.6, color="#67e8f9")
+        ax.axhline(t_val, ls=":", lw=0.6, color="#67e8f9")
+
+    for i, (vx, vy, qv) in enumerate(c4_r2["vortex_coords"]):
+        lbl = r"$R_{\mathrm{cut}}=2$ vortex ($w=+1$)" if i == 0 else None
+        ax.plot(vx, vy, "o", ms=5.0, mfc="none", mec="#22d3ee", mew=1.3, label=lbl)
+
+    ax.set_xlim(-np.pi, np.pi)
+    ax.set_ylim(-np.pi, np.pi)
+    ax.set_xticks(ticks)
+    ax.set_xticklabels(tick_lbls)
+    ax.set_yticks(ticks)
+    ax.set_yticklabels(tick_lbls)
+    ax.set_xlabel(r"$k_x$")
+    ax.set_ylabel(r"$k_y$")
+    ax.set_title(
+        rf"(a) $C=+4, N=4$ ($R_{{\mathrm{{cut}}}}=2, K={c4_r2['K']:.2f}$): "
+        rf"$n_+={c4_r2['n_pos_vortices']}, n_-={c4_r2['n_neg_vortices']}$",
+        fontsize=8.0, fontweight="bold",
+    )
+    ax.legend(loc="lower right", frameon=True, framealpha=1.0, facecolor="white", edgecolor="#64748b", fontsize=6.6)
+
+    # (b) Analytical complete-system d^2 torsion grids p_0 + E_tau[d] for d = r = 2, 3, 4, 5
+    gs_right = gs_outer[0, 1].subgridspec(2, 2, wspace=0.26, hspace=0.44)
+    fig.text(0.745, 0.935, r"(b) Complete-system torsion law $p_0 + E_\tau[d]$ ($r=d \Rightarrow d^2$ vortices)",
+             ha="center", va="center", fontsize=8.0, fontweight="bold", color="#0f172a")
+
+    colors_d = {2: "#2563eb", 3: "#7c3aed", 4: "#0f766e", 5: "#b45309"}
+    for idx_d, d in enumerate([2, 3, 4, 5]):
+        ax_d = fig.add_subplot(gs_right[idx_d // 2, idx_d % 2])
+        x_m, y_m = np.meshgrid(np.arange(d) / d, np.arange(d) / d)
+        x_m = x_m - np.mean(x_m)
+        y_m = y_m - np.mean(y_m)
+        ms_d = 4.6 if d <= 3 else (3.8 if d == 4 else 3.2)
+        ax_d.plot(x_m.ravel(), y_m.ravel(), "o", ms=ms_d, mfc=colors_d[d], mec="white", mew=0.45, zorder=4)
+        ax_d.set_xlim(-0.5, 0.5)
+        ax_d.set_ylim(-0.5, 0.5)
+        ax_d.set_aspect("equal")
+        ax_d.set_xticks([-0.5, 0.0, 0.5])
+        ax_d.set_yticks([-0.5, 0.0, 0.5])
+        ax_d.set_xticklabels(["-0.5", "0", "0.5"], fontsize=6.6)
+        if idx_d % 2 == 0:
+            ax_d.set_yticklabels(["-0.5", "0", "0.5"], fontsize=6.6)
+            ax_d.set_ylabel(r"$k_y / 2\pi$", fontsize=7.0, labelpad=1.5)
+        else:
+            ax_d.set_yticklabels([])
+        if idx_d // 2 == 1:
+            ax_d.set_xlabel(r"$k_x / 2\pi$", fontsize=7.0, labelpad=1.5)
+        ax_d.set_title(rf"$d=r={d}$: ${d*d}$ zeros", fontsize=7.4, pad=2.5, color="#1e293b")
+        ax_d.grid(True, ls=":", lw=0.5, color="#cbd5e1", zorder=0)
+        ax_d.tick_params(length=2.0, pad=1.5)
+
+    save_all_formats(fig, "figS2_general_torsion")
+
+
 if __name__ == "__main__":
     with open(os.path.join(OUT_DIR, "simulation_summary.json"), "r", encoding="utf-8") as f:
         summary = json.load(f)
@@ -453,4 +531,5 @@ if __name__ == "__main__":
     make_fig2(summary, grids)
     make_fig3(summary, grids)
     make_figS1(summary, grids)
+    make_figS2(summary, grids)
     print("All PRL EPS and arXiv PDF figures generated successfully!")
