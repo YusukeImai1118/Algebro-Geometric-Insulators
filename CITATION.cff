@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software or benchmark data, please cite it using the metadata below."
+title: "Simulation and Figure-Generation Code for 'Beyond Chern Numbers: Algebro-Geometric Rigidity of Bloch Wavefunctions'"
+type: software
+version: 1.0.0
+date-released: "2026-12-25"
+license: MIT
+repository-code: "https://github.com/YusukeImai1118/Algebro-Geometric-Insulators"
+authors:
+  - family-names: "Imai"
+    given-names: "Yusuke"
+    affiliation: "Aarhus University"
+    orcid: "https://orcid.org/0009-0006-6949-1604"
+keywords:
+  - quantum geometry
+  - Bloch wavefunctions
+  - Chern bands
+  - algebraic geometry
+  - elliptic curves
+  - Riemann-Roch theorem

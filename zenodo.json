@@ -1,0 +1,32 @@
+{
+  "title": "Simulation and Figure-Generation Code for \"Beyond Chern Numbers: Algebro-Geometric Rigidity of Bloch Wavefunctions\"",
+  "upload_type": "software",
+  "version": "1.0.0",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Imai, Yusuke",
+      "affiliation": "Aarhus University",
+      "orcid": "0009-0006-6949-1604"
+    }
+  ],
+  "description": "<p>Python tight-binding simulation code, numerical benchmark data, and figure-generation scripts supporting the manuscript <em>Beyond Chern Numbers: Algebro-Geometric Rigidity of Bloch Wavefunctions</em>.</p><p>Reproduces all five tight-binding numerical experiments (|C|=1 curvature concentration versus |C|=2 convergence, |C|=2 inversion-broken antipodal state locking and four quasi-dark minima, |C|=3 plane-cubic nine Pl&uuml;cker&ndash;Hesse Wronskian vortices and subband-splitting benchmarks, oblique complex modulus &tau; = 0.28 + 0.92i symmetry tests, and |C|=4 elliptic-quartic sixteen Wronskian vortices) and generates Figs. 1&ndash;3, Fig. S1, and Fig. S2.</p>",
+  "keywords": [
+    "quantum geometry",
+    "Bloch wavefunctions",
+    "Chern bands",
+    "algebraic geometry",
+    "elliptic curves",
+    "Riemann-Roch theorem",
+    "tight-binding models",
+    "condensed matter physics"
+  ],
+  "related_identifiers": [
+    {
+      "scheme": "url",
+      "identifier": "https://github.com/YusukeImai1118/Algebro-Geometric-Insulators",
+      "relation": "isSupplementTo",
+      "resource_type": "software"
+    }
+  ]
+}

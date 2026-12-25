@@ -176,7 +176,7 @@ def make_fig1():
         for ty in thirds:
             ax.plot(tx, ty, "*", ms=7.0, mfc="#6d28d9", mec="white", mew=0.5, zorder=7)
             ax.add_patch(Circle((tx, ty), 0.105, fill=False, edgecolor="#6d28d9", lw=0.8, zorder=6))
-    ax.text(0.0, 1.04, r"Everywhere bright: $\mathrm{Tr}\,g(\mathbf{k}) > 0$",
+    ax.text(0.0, 1.04, r"Unramified: $\mathrm{Tr}\,g(\mathbf{k}) > 0$",
             ha="center", va="center", fontsize=6.7, color="#14532d",
             bbox=dict(boxstyle="round,pad=0.14", fc="#dcfce7", ec="#16a34a", lw=0.6))
     ax.text(0.0, -1.19, r"9 Hesse Vortices ($w=+1$) of $W_+(\mathbf{k})$ at $E_\tau[3]$",
@@ -341,9 +341,9 @@ def make_fig3(summary, grids):
     ax.set_ylabel(r"$k_y$")
     min_g = summary["exp3_c3_hesse"]["R2"]["tr_g_min"]
     K_val = summary["exp3_c3_hesse"]["R2"]["K"]
-    ax.set_title(rf"(a) $|C|=3$ ($R_{{\mathrm{{cut}}}}=2$): $\min \mathrm{{Tr}}\,g = {min_g:.2f} > 0$",
-                 fontsize=8.3, fontweight="bold")
-    ax.text(0.0, -2.55, rf"$K = {K_val:.3f}$ (everywhere bright)",
+    ax.set_title(rf"(a) $|C|=3$ ($R_{{\mathrm{{cut}}}}=2$): $\mathrm{{min}}_{{\mathrm{{mesh}}}}\,\mathrm{{Tr}}\,g = {min_g:.3f}$",
+                 fontsize=8.2, fontweight="bold", pad=5.0)
+    ax.text(1.42, -2.58, rf"$K = {K_val:.3f}$",
             ha="center", va="center", fontsize=7.4, color="#0f172a",
             bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="#64748b", lw=0.6))
 
@@ -423,7 +423,7 @@ def make_figS1(summary, grids):
     cb1.set_label(r"$\log_{10}(|W_+(\mathbf{k})| / W_{\max})$")
 
     for i, (px, py) in enumerate(ob["abel_predicted_coords"]):
-        lbl_p = r"Abel pred. $\mathbf{k}_0 + E_\tau[3]$" if i == 0 else None
+        lbl_p = r"Torsion coset $\mathbf{k}_0 + E_\tau[3]$" if i == 0 else None
         ax.plot(px, py, "+", ms=7.2, mec="#fde047", mew=1.3, label=lbl_p, zorder=6)
 
     for i, (vx, vy, qv) in enumerate(ob["vortex_coords"]):
@@ -491,7 +491,7 @@ def make_figS2(summary, grids):
 
     # (b) Analytical complete-system d^2 torsion grids p_0 + E_tau[d] for d = r = 2, 3, 4, 5
     gs_right = gs_outer[0, 1].subgridspec(2, 2, wspace=0.26, hspace=0.44)
-    fig.text(0.745, 0.935, r"(b) Complete-system torsion law $p_0 + E_\tau[d]$ ($r=d \Rightarrow d^2$ vortices)",
+    fig.text(0.745, 0.935, r"(b) Complete-system torsion cosets $p_0 + E_\tau[d]$ ($r=d$)",
              ha="center", va="center", fontsize=8.0, fontweight="bold", color="#0f172a")
 
     colors_d = {2: "#2563eb", 3: "#7c3aed", 4: "#0f766e", 5: "#b45309"}
